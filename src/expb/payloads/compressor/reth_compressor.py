@@ -162,7 +162,7 @@ class RethCompressor:
                 latest = engine_request(
                     self._reth_engine_url,
                     self._jwt_provider,
-                    {"method": "eth_getBlockByNumber", "params": ["latest", False]},
+                    {"id": 1, "jsonrpc": "2.0", "method": "eth_getBlockByNumber", "params": ["latest", False]},
                 )
                 current_gas_limit = int(latest["gasLimit"], 16)
                 
@@ -239,7 +239,7 @@ class RethCompressor:
         latest = engine_request(
             self._reth_engine_url,
             self._jwt_provider,
-            {"method": "eth_getBlockByNumber", "params": ["latest", False]},
+            {"id": 1, "jsonrpc": "2.0", "method": "eth_getBlockByNumber", "params": ["latest", False]},
         )
         payload_req["gasUsed"] = int(latest["gasUsed"], 16)
         
