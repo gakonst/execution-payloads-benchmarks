@@ -189,9 +189,32 @@ class Generator:
                     blob_versioned_hashes.append(hash.to_0x_hex())
         return blob_versioned_hashes
 
-    async def get_execution_requests(self, block: BlockData) -> list[dict]:
-        # TODO: implement this!
-        return []
+    def get_execution_requests(self, block: BlockData) -> list[str]:
+        """
+        Extract execution requests from a post-Pectra block.
+        
+        Per EIP-7685, execution requests are encoded as:
+        - request_type (1 byte) ++ request_data (variable)
+        
+        The block contains a 'requests' field with hex-encoded request objects.
+        Request types:
+        - 0x00: Deposit requests (EIP-6110)
+        - 0x01: Withdrawal requests (EIP-7002)
+        - 0x02: Consolidation requests (EIP-7251)
+        """
+        if "requests" not in block or block["requests"] is None:
+            return []
+        
+        requests_list = []
+        for request in block["requests"]:
+            if isinstance(request, HexBytes):
+                requests_list.append(request.to_0x_hex())
+            elif isinstance(request, str):
+                requests_list.append(request if request.startswith("0x") else f"0x{request}")
+            else:
+                requests_list.append(self.w3.to_hex(request))
+        
+        return requests_list
 
     async def get_new_payload_request(self, block: BlockData) -> dict:
         block_number = block["number"]
@@ -221,7 +244,7 @@ class Generator:
             payload = self.compose_payload_v4(block, transactions, withdrawals)
             blobs_versioned_hashes = self.get_blobs_versioned_hashes(block)
             parent_beacon_block_root = block["parentBeaconBlockRoot"].to_0x_hex()
-            execution_requests = await self.get_execution_requests(block)
+            execution_requests = self.get_execution_requests(block)
         else:
             raise ValueError(f"Unknown payload version: {version}")
         params.append(payload)

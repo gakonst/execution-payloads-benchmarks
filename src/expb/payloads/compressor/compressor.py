@@ -425,11 +425,14 @@ class Compressor:
                 )
                 # New empty block
                 generated_execution_payload = hacked_payload_result["executionPayload"]
+                # For V4 payloads, extract execution requests from the result
+                exec_requests = hacked_payload_result.get("executionRequests", [])
 
                 empty_payload_request, empty_fcu_request = self.generate_requests(
                     current_block,
                     method,
                     generated_execution_payload,
+                    execution_requests=exec_requests,
                 )
 
                 # Send empty payload request
@@ -544,11 +547,14 @@ class Compressor:
             raise e
 
         generated_execution_payload = result["executionPayload"]
+        # For V4 payloads, extract execution requests from the result
+        execution_requests = result.get("executionRequests", [])
 
         compressed_new_payload_req, compressed_fcu_req = self.generate_requests(
             block_number,
             method,
             generated_execution_payload,
+            execution_requests=execution_requests,
         )
 
         # Send compressed payload requests to prepare for next one
@@ -622,13 +628,14 @@ class Compressor:
         block_number: int,
         method: str,
         execution_payload: dict[str, Any],
+        execution_requests: list[str] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         params = []
         (
             payload,
             blobs_versioned_hashes,
             parent_beacon_block_root,
-            execution_requests,
+            exec_requests,
         ) = None, None, None, None
         if method == "engine_newPayloadV1":
             payload = execution_payload
@@ -642,7 +649,8 @@ class Compressor:
             payload = execution_payload
             blobs_versioned_hashes = []
             parent_beacon_block_root = execution_payload["parentHash"]
-            execution_requests = []
+            # Use provided execution requests or default to empty list
+            exec_requests = execution_requests if execution_requests else []
         else:
             raise ValueError(f"Unknown payload method: {method}")
 
@@ -651,8 +659,8 @@ class Compressor:
             params.append(blobs_versioned_hashes)
         if parent_beacon_block_root is not None:
             params.append(parent_beacon_block_root)
-        if execution_requests is not None:
-            params.append(execution_requests)
+        if exec_requests is not None:
+            params.append(exec_requests)
 
         payload_request = {
             "id": block_number,
